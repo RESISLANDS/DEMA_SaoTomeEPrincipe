@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEMA São Tomé e Príncipe</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="nostore" class="banner bad" hidden>This browser window cannot save answers (private window or blocked storage). Open the page in a normal window before you start.</div>
+<header class="top">
+  <div class="wrap top-in">
+    <div>
+      <div class="eyebrow">Data Ecosystem Maturity Assessment</div>
+      <h1>DEMA São Tomé e Príncipe</h1>
+    </div>
+    <div class="top-right">
+      <div class="who" id="who"></div>
+      <button class="helpbtn" data-help="start" aria-label="Help">? Help</button>
+    </div>
+  </div>
+  <nav class="wrap tabs" id="tabs" aria-label="Steps">
+    <button data-v="rate"><span class="stepn">1</span>Rate indicators</button>
+    <button data-v="profile"><span class="stepn">2</span>See profile</button>
+    <button data-v="actions"><span class="stepn">3</span>Plan actions</button>
+    <button data-v="all" class="fac">Facilitator</button>
+  </nav>
+</header>
+
+<div class="wrap"><div id="status" class="status" role="status" aria-live="polite"></div></div>
+
+<main class="wrap">
+  <!-- join -->
+  <section id="v-join" class="view">
+    <div class="join-grid">
+      <div class="card">
+        <h2>Welcome</h2>
+        <p>In this workspace you and your group judge how mature the disaster-risk data ecosystem of São Tomé e Príncipe is, indicator by indicator.</p>
+        <ol class="howto">
+          <li><b>Rate.</b> For each indicator, read the five phases and move the slider to the one that fits São Tomé e Príncipe today. Write the evidence that convinced you. Discuss with your group, but give <b>your own</b> rating.</li>
+          <li><b>See the profile.</b> Charts of your ratings and of your group's result.</li>
+          <li><b>Plan actions.</b> For the weakest indicators, write concrete actions for São Tomé e Príncipe.</li>
+        </ol>
+        <p class="muted small">Every answer is saved on this laptop the moment you type it and sent to the facilitator automatically. A refresh or a lost connection does not lose anything.</p>
+      </div>
+      <div class="card">
+        <h2>Join your group</h2>
+        <label for="j-group">Your group <button class="q" data-help="group" aria-label="How groups work">?</button></label>
+        <div id="j-group-box"></div>
+        <label for="j-person">Your name or initials</label>
+        <input id="j-person" maxlength="40" placeholder="for example: Priya or P.R." autocomplete="off">
+        <p class="hint">Each person rates on their own: this is the <b>Initial rating</b>. The group result is worked out automatically. After the discussion, the plenary agrees on the final value (the <b>Consulted rating</b>), which the facilitator enters. <button class="q" data-help="round" aria-label="Help on Initial and Consulted">?</button></p>
+        <button class="primary big" id="j-go">Start ›</button>
+        <p class="small muted fac-link">Facilitator? <button class="linkbtn" data-go="all">Open the facilitator view</button></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- rate -->
+  <section id="v-rate" class="view">
+    <div class="progress-row">
+      <div class="progress" aria-hidden="true"><div id="prog-bar"></div></div>
+      <span id="prog-txt" class="small"></span>
+      <div class="chips" id="dimfilter" role="group" aria-label="Show dimension"></div>
+    </div>
+    <div class="rate-grid">
+      <aside class="card list" id="ind-list" aria-label="Indicators"></aside>
+      <div class="card" id="ind-card"></div>
+    </div>
+  </section>
+
+  <!-- profile -->
+  <section id="v-profile" class="view">
+    <div class="card">
+      <h2>Maturity profile <button class="q" data-help="profile" aria-label="Help on the profile">?</button></h2>
+      <p class="muted" id="p-count"></p>
+      <div class="tiles" id="tiles"></div>
+      <div class="prof-grid"><div id="radar"></div><div id="bars"></div></div>
+      <div class="navrow"><button data-go="rate">‹ Back to rating</button><button class="primary" data-go="actions">Next: plan actions ›</button></div>
+    </div>
+  </section>
+
+  <!-- actions -->
+  <section id="v-actions" class="view">
+    <div class="card">
+      <div class="row-between"><h2>Action plan <button class="q" data-help="actions" aria-label="Help on actions">?</button></h2><button class="primary" id="a-add">+ Add action</button></div>
+      <p class="muted">Start with the indicators that scored lowest. Write one concrete action per card: <b>who</b> does <b>what</b>, by <b>when</b>.</p>
+      <div id="lowest" class="chips"></div>
+      <div id="a-list"></div>
+      <div id="a-peers"></div>
+    </div>
+  </section>
+
+  <!-- facilitator -->
+  <section id="v-all" class="view">
+    <div class="card">
+      <div class="row-between"><h2>All groups and agreed ratings <button class="q" data-help="facilitator" aria-label="Help for facilitators">?</button></h2>
+        <div class="btns"><button id="f-refresh">Refresh</button><button id="f-fill" title="For indicators the plenary accepts without change">Copy overall into empty Agreed cells</button><button id="f-xlsx" class="primary">Download all (Excel)</button></div>
+      </div>
+      <p class="muted small" id="f-status"></p>
+      <p id="f-sync" class="small muted"></p>
+      <div id="f-groups" class="chips"></div>
+      <div class="tiles" id="f-tiles"></div>
+      <div class="fac-grid"><div id="f-radar"></div><div id="f-dist"></div></div>
+      <div id="f-table" class="scroll"></div>
+    </div>
+  </section>
+
+  <div class="foot" id="foot">
+    <div class="btns">
+      <button id="b-xlsx">⬇ Download my answers (Excel)</button>
+      <button id="b-json">⬇ Backup file</button>
+      <label class="filebtn">⬆ Load backup<input type="file" id="b-load" accept=".json"></label>
+      <button id="b-leave">Switch person</button>
+      <button class="q" data-help="saving" aria-label="Help on saving">?</button>
+    </div>
+  </div>
+  <p class="small muted credit">Indicators and phase texts: DEMA Workbook, UNDRR / Netherlands Red Cross 510, 19 Oct 2026.</p>
+</main>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="help-head"><h2 id="help-title">Help</h2><button id="help-close" aria-label="Close help">✕</button></div>
+  <div class="help-body">
+    <nav class="help-nav" id="help-nav"></nav>
+    <div id="help-text" tabindex="-1" autofocus></div>
+  </div>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="tip" class="tip" aria-hidden="true"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="rules.js"></script>
+<script src="help.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
