@@ -14,6 +14,9 @@ const ROUNDS = ['Initial', 'Consulted'];
 // It is stored like any answer, under this reserved group and person, so the sheet keeps both rounds side by side.
 const AGREED = 'PLENARY', AGREED_BY = 'Facilitator';
 // Access codes: checked by the sheet script (Code.gs). They are typed in by people, never stored in this public code.
+const LOCAL_P = typeof ACCESS_CODE_SHA256 !== 'undefined' ? ACCESS_CODE_SHA256 : '';   // page-side login codes (config.js)
+const LOCAL_F = typeof FACILITATOR_CODE_SHA256 !== 'undefined' ? FACILITATOR_CODE_SHA256 : '';
+async function sha(t) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 const KEYS = () => ({ key: store.get(STORE + ':key', ''), fkey: store.get(STORE + ':fkey', '') });
 const withKeys = o => JSON.stringify(Object.assign(KEYS(), o));
 const keyQS = () => 'key=' + encodeURIComponent(KEYS().key) + '&fkey=' + encodeURIComponent(KEYS().fkey);
@@ -23,7 +26,8 @@ async function checkCode(k, f) {   // asks the sheet whether the codes are right
 }
 async function facGate() {
   const c = prompt('Facilitator code'); if (c === null) return;
-  if (!SHEET_URL) { if (c !== FACILITATOR_CODE) { toast('Wrong code.', true); return; } }
+  if (LOCAL_F && await sha(c.trim()) !== LOCAL_F) { toast('Wrong facilitator code.', true); return; }
+  if (!SHEET_URL) { if (!LOCAL_F && c !== FACILITATOR_CODE) { toast('Wrong code.', true); return; } }
   else {
     let w = store.get(STORE + ':key', '');
     if (!w) { w = prompt('Workshop code (the code the participants use)'); if (w === null) return; }
@@ -133,7 +137,7 @@ function showJoin() {
     ? `<select id="j-group"><option value="">choose your group…</option>${gl.map(g => `<option ${same(g, last.group) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>`
     : `<input id="j-group" maxlength="40" placeholder="for example: Group 2" autocomplete="off" value="${esc(last.group || '')}">`;
   $('#j-person').value = last.person || '';
-  $('#j-code-box').hidden = !SHEET_URL; $('#j-code').value = store.get(STORE + ':key', '');
+  $('#j-code-box').hidden = !SHEET_URL && !LOCAL_P; $('#j-code').value = store.get(STORE + ':key', '');
   setView('join');
 }
 $('#j-go').onclick = async () => {
@@ -141,9 +145,11 @@ $('#j-go').onclick = async () => {
   if (!g) { $('#j-group').focus(); toast('Choose your group first.', true); return; }
   if (!p) { $('#j-person').focus(); toast('Type your name or initials.', true); return; }
   if (same(g, AGREED)) { toast(`"${AGREED}" is reserved for the agreed ratings. Choose another group name.`, true); return; }
+  const c = norm($('#j-code').value);
+  if ((SHEET_URL || LOCAL_P) && !c) { $('#j-code').focus(); toast('Type the workshop code from the facilitator.', true); return; }
+  if (LOCAL_P && await sha(c) !== LOCAL_P) { $('#j-code').focus(); toast('Wrong workshop code.', true); return; }
+  if (LOCAL_P) store.set(STORE + ':key', c);
   if (SHEET_URL) {
-    const c = norm($('#j-code').value);
-    if (!c) { $('#j-code').focus(); toast('Type the workshop code from the facilitator.', true); return; }
     try { if (!(await checkCode(c, '')).ok) { $('#j-code').focus(); toast('Wrong workshop code.', true); return; } }
     catch (e) { if (navigator.onLine) { toast('Could not check the code. Try again in a moment.', true); return; } }   // offline: checked when sending
     store.set(STORE + ':key', c);

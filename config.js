@@ -9,6 +9,12 @@ var SHEET_URL = "";
 // Facilitator tab code, used only when SHEET_URL is empty. With a sheet, the workshop and facilitator codes are set in the
 // sheet itself (menu DEMA > Set workshop code / Set facilitator code) and checked there.
 var FACILITATOR_CODE = "dema";
+// Login codes checked in the page itself, stored as SHA-256 fingerprints (not the codes in plain text).
+// This keeps casual visitors out; for a check the page cannot skip, also set the codes in the sheet (README).
+// To change a code: put its SHA-256 here, for example from  python -c "import hashlib;print(hashlib.sha256(b'NEWCODE').hexdigest())"
+// Leave empty ("") to switch the page check off.
+var ACCESS_CODE_SHA256 = "d17730d257d93ff6d55478aabaf9b6aa5fcfcd87ec21c7efe82c62083422e00a";       // participants
+var FACILITATOR_CODE_SHA256 = "e22568f83b78fb603757e538b263c5cc9a859f95c43e8c75b22149f74ab74f0c";  // facilitator
 // What is assessed (the DEMA README asks to decide this first): for example "risk data", "impact data" or "risk and impact data".
 // Shown above every indicator. Leave empty to hide.
 var ASSESSMENT_SCOPE = "";

@@ -18,6 +18,7 @@ If you change `Code.gs` later: **Deploy > Manage deployments**, the pencil, Vers
 - `SHEET_URL`: the `/exec` address from step 4. Empty = no live collection; groups download an Excel file instead.
 - `GROUPS`: the group names people choose from.
 - `FACILITATOR_CODE`: code for the Facilitator tab when there is no sheet (`dema` by default). With a sheet, the codes set in the sheet's DEMA menu are used instead.
+- `ACCESS_CODE_SHA256`, `FACILITATOR_CODE_SHA256`: login codes checked by the page (participants: `demaparticipants##`, facilitator: `demafacilitator##`), stored as SHA-256 fingerprints. Anyone who reads the page source could work around this check, so for real protection also set the codes in the sheet (step 5).
 - `ASSESSMENT_SCOPE`: optional line shown above every indicator, for example "risk and impact data".
 
 ## The flow
