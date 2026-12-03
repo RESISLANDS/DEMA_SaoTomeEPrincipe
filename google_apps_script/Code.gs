@@ -24,7 +24,37 @@ const PH = ['Not yet rated', 'Incomplete, ad hoc', 'Recognized but reactive', 'M
 const norm = s => String(s || '').trim().replace(/\s+/g, ' ');
 const low = s => norm(s).toLowerCase();
 
-function onOpen() { SpreadsheetApp.getUi().createMenu('DEMA').addItem('Recalculate results', 'recalc').addToUi(); }
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('DEMA').addItem('Recalculate results', 'recalc').addSeparator()
+    .addItem('Set workshop code (participants)', 'setWorkshopCode').addItem('Set facilitator code', 'setFacilitatorCode')
+    .addItem('Show codes', 'showCodes').addToUi();
+}
+
+// Access codes, kept in this script's properties (not in the code, which is public on GitHub).
+// Workshop code: needed to send or read answers. Facilitator code: needed to enter agreed (Consulted)
+// values and to read every group's answers. No code set = no check.
+const props_ = () => PropertiesService.getScriptProperties();
+function setCode_(prop, what, who) {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('DEMA', 'New ' + what + ' (at least 4 characters). Leave empty to switch the check off.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const v = norm(r.getResponseText());
+  if (v && v.length < 4) { ui.alert('Use at least 4 characters.'); return; }
+  if (v) props_().setProperty(prop, v); else props_().deleteProperty(prop);
+  ui.alert(v ? 'Saved. Give this code to ' + who + '.' : 'Check switched off.');
+}
+function setWorkshopCode() { setCode_('PCODE', 'workshop code for participants', 'the participants'); }
+function setFacilitatorCode() { setCode_('FCODE', 'facilitator code', 'the facilitator only'); }
+function showCodes() {
+  SpreadsheetApp.getUi().alert('Workshop code: ' + (props_().getProperty('PCODE') || '(none: anyone with the link can send answers)') +
+    '\nFacilitator code: ' + (props_().getProperty('FCODE') || '(none)'));
+}
+// Throws if the workshop code is wrong; returns whether the facilitator code is right.
+function auth_(key, fkey) {
+  const pc = props_().getProperty('PCODE'), fc = props_().getProperty('FCODE');
+  if (pc && low(key) !== low(pc)) throw new Error('wrong workshop code');
+  return !fc || low(fkey) === low(fc);
+}
 
 function sheet_(name, cols) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -111,6 +141,8 @@ function doPost(e) {
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     const p = JSON.parse(e.postData.contents);
+    const fac = auth_(p.key, p.fkey);
+    if (low(p.group) === AGREED && !fac) throw new Error('wrong facilitator code');
     if (!p.group || !p.person || String(p.group).length > 60 || String(p.person).length > 60) throw new Error('missing group or person');
     const own = rows => (rows || []).filter(r => low(r[0]) === low(p.group) && low(r[1]) === low(p.person)).slice(0, 400);
     const rr = own(p.ratings);
@@ -128,6 +160,11 @@ function doPost(e) {
 }
 
 function doGet(e) {
+  const q = (e && e.parameter) || {};
+  let fac;
+  try { fac = auth_(q.key, q.fkey); } catch (err) { return out_({ ok: false, error: err.message }); }
+  if (q.check) return out_({ ok: true, facilitator: fac });
+  if (!q.group && !fac) return out_({ ok: false, error: 'wrong facilitator code' });   // all groups: facilitator only
   const g = e && e.parameter && e.parameter.group;
   const read = (name, cols) => sheet_(name, cols).getDataRange().getDisplayValues().slice(1)
     .map(r => Object.fromEntries(cols.map((c, i) => [c, r[i]])))

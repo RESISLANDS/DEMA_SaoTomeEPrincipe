@@ -13,6 +13,26 @@ const ROUNDS = ['Initial', 'Consulted'];
 // Participants give the INITIAL rating. The CONSULTED rating is the value agreed in plenary, entered by the facilitator.
 // It is stored like any answer, under this reserved group and person, so the sheet keeps both rounds side by side.
 const AGREED = 'PLENARY', AGREED_BY = 'Facilitator';
+// Access codes: checked by the sheet script (Code.gs). They are typed in by people, never stored in this public code.
+const KEYS = () => ({ key: store.get(STORE + ':key', ''), fkey: store.get(STORE + ':fkey', '') });
+const withKeys = o => JSON.stringify(Object.assign(KEYS(), o));
+const keyQS = () => 'key=' + encodeURIComponent(KEYS().key) + '&fkey=' + encodeURIComponent(KEYS().fkey);
+async function checkCode(k, f) {   // asks the sheet whether the codes are right; a script without codes answers with data = accepted
+  const r = await (await fetch(SHEET_URL + '?check=1&key=' + encodeURIComponent(k) + '&fkey=' + encodeURIComponent(f || ''), { cache: 'no-store' })).json();
+  return { ok: r.ok !== false, facilitator: r.ok !== false && r.facilitator !== false };
+}
+async function facGate() {
+  const c = prompt('Facilitator code'); if (c === null) return;
+  if (!SHEET_URL) { if (c !== FACILITATOR_CODE) { toast('Wrong code.', true); return; } }
+  else {
+    let w = store.get(STORE + ':key', '');
+    if (!w) { w = prompt('Workshop code (the code the participants use)'); if (w === null) return; }
+    try { const r = await checkCode(norm(w), c.trim()); if (!r.ok || !r.facilitator) { toast(r.ok ? 'Wrong facilitator code.' : 'Wrong workshop code.', true); return; } }
+    catch (e) { toast('Could not check the code. Check the internet and try again.', true); return; }
+    store.set(STORE + ':key', norm(w)); store.set(STORE + ':fkey', c.trim());
+  }
+  store.set(STORE + ':facok', true); setView('all');
+}
 const isAgreed = x => same(x.Group, AGREED);
 const IND = DEMA.indicators, BYID = Object.fromEntries(IND.map(i => [i.id, i]));
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -113,13 +133,21 @@ function showJoin() {
     ? `<select id="j-group"><option value="">choose your group…</option>${gl.map(g => `<option ${same(g, last.group) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>`
     : `<input id="j-group" maxlength="40" placeholder="for example: Group 2" autocomplete="off" value="${esc(last.group || '')}">`;
   $('#j-person').value = last.person || '';
+  $('#j-code-box').hidden = !SHEET_URL; $('#j-code').value = store.get(STORE + ':key', '');
   setView('join');
 }
-$('#j-go').onclick = () => {
+$('#j-go').onclick = async () => {
   const g = norm($('#j-group').value), p = norm($('#j-person').value);
   if (!g) { $('#j-group').focus(); toast('Choose your group first.', true); return; }
   if (!p) { $('#j-person').focus(); toast('Type your name or initials.', true); return; }
   if (same(g, AGREED)) { toast(`"${AGREED}" is reserved for the agreed ratings. Choose another group name.`, true); return; }
+  if (SHEET_URL) {
+    const c = norm($('#j-code').value);
+    if (!c) { $('#j-code').focus(); toast('Type the workshop code from the facilitator.', true); return; }
+    try { if (!(await checkCode(c, '')).ok) { $('#j-code').focus(); toast('Wrong workshop code.', true); return; } }
+    catch (e) { if (navigator.onLine) { toast('Could not check the code. Try again in a moment.', true); return; } }   // offline: checked when sending
+    store.set(STORE + ':key', c);
+  }
   S = store.get(key(g, p), null) || { group: g, person: p, ratings: { Initial: {}, Consulted: {} }, actions: [], sent: {}, peers: [] };
   S.sent = S.sent || {}; S.peers = S.peers || []; S.group = g; S.person = p; S.round = 'Initial';
   store.set(STORE + ':last', { group: g, person: p, round: S.round });
@@ -127,14 +155,12 @@ $('#j-go').onclick = () => {
   if (!store.get(STORE + ':seenhelp', false)) { store.set(STORE + ':seenhelp', true); setTimeout(() => help('rating'), 400); }
 };
 $('#j-person').addEventListener('keydown', e => { if (e.key === 'Enter') $('#j-go').click(); });
+$('#j-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('#j-go').click(); });
 $('#b-leave').onclick = () => { if (pendingKeys().length && SHEET_URL) push(); S = null; showJoin(); };
 
 // ---------- views ----------
 function setView(v) {
-  if (v === 'all' && store.get(STORE + ':fac', '') !== FACILITATOR_CODE) {
-    const c = prompt('Facilitator code'); if (c === null) return;
-    if (c !== FACILITATOR_CODE) { toast('Wrong code.', true); return; } store.set(STORE + ':fac', c);
-  }
+  if (v === 'all' && !store.get(STORE + ':facok', false)) { facGate(); return; }
   if (!S && v !== 'join' && v !== 'all') v = 'join';
   view = v;
   $$('.view').forEach(e => e.classList.toggle('show', e.id === 'v-' + v));
@@ -462,8 +488,9 @@ function mineFromRows(rr, aa) {
   return o;
 }
 async function fetchAll(group) {
-  const res = await fetch(SHEET_URL + (group ? '?group=' + encodeURIComponent(group) : ''), { cache: 'no-store' });
+  const res = await fetch(SHEET_URL + '?' + keyQS() + (group ? '&group=' + encodeURIComponent(group) : ''), { cache: 'no-store' });
   const j = await res.json();
+  if (j.ok === false) throw new Error(j.error || 'refused');
   return { ratings: j.ratings || [], actions: j.actions || [] };
 }
 let busy = false, retryT = null;
@@ -474,12 +501,13 @@ async function push() {
   busy = true; net.state = 'sending'; status();
   const snap = Object.fromEntries(keys.map(k => [k, k[0] === 'R' ? S.ratings[k.split('|')[1]][k.split('|')[2]].t : S.actions.find(a => 'A|' + a.id === k).t]));
   const { r, a } = rowsOf(S, new Set(keys));
-  const body = JSON.stringify({ group: S.group, person: S.person, ratings: r, actions: a });
+  const body = withKeys({ group: S.group, person: S.person, ratings: r, actions: a });
   let ok = false;
   try {
     const res = await fetch(SHEET_URL, { method: 'POST', body });   // text/plain: no preflight
     const j = await res.json(); ok = !!j.ok;
     if (!ok) net.err = j.error || 'not accepted';
+    if (!ok && /code/i.test(net.err)) toast('The sheet does not accept the workshop code. Click Leave, then join again with the right code.', true);
   } catch (e) {
     // Response not readable (CORS) or network error: send blind, then check what the sheet holds.
     try { await fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', body }); await pull(true); ok = null; } catch (e2) { net.err = 'no connection'; }
@@ -519,7 +547,7 @@ addEventListener('pagehide', () => {   // last chance: hand unsent answers to th
   if (!SHEET_URL || !S) return;
   const keys = pendingKeys(); if (!keys.length || !navigator.sendBeacon) return;
   const { r, a } = rowsOf(S, new Set(keys));
-  navigator.sendBeacon(SHEET_URL, new Blob([JSON.stringify({ group: S.group, person: S.person, ratings: r, actions: a })], { type: 'text/plain' }));
+  navigator.sendBeacon(SHEET_URL, new Blob([withKeys({ group: S.group, person: S.person, ratings: r, actions: a })], { type: 'text/plain' }));
 });
 addEventListener('beforeunload', e => { if (SHEET_URL && S && pendingKeys().length) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -562,7 +590,7 @@ async function pushF() {
   if (!navigator.onLine) { fStatus(); return; }
   fBusy = true; fStatus(true);
   const snap = Object.fromEntries(ids.map(id => [id, F.agreed[id].t]));
-  const body = JSON.stringify({ group: AGREED, person: AGREED_BY, ratings: fRows(ids), actions: [] });
+  const body = withKeys({ group: AGREED, person: AGREED_BY, ratings: fRows(ids), actions: [] });
   let ok = false;
   try { const j = await (await fetch(SHEET_URL, { method: 'POST', body })).json(); ok = !!j.ok; }
   catch (e) { try { await fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', body }); mergeF((await fetchAll(AGREED)).ratings); } catch (e2) {} }
@@ -652,7 +680,7 @@ $('#f-xlsx').onclick = () => {
 };
 setInterval(() => { if (document.hidden) return; if (pendingF().length) pushF(); if (view === 'all') loadAll(); }, 60000);
 addEventListener('online', pushF);
-addEventListener('pagehide', () => { const ids = pendingF(); if (SHEET_URL && ids.length && navigator.sendBeacon) navigator.sendBeacon(SHEET_URL, new Blob([JSON.stringify({ group: AGREED, person: AGREED_BY, ratings: fRows(ids), actions: [] })], { type: 'text/plain' })); });
+addEventListener('pagehide', () => { const ids = pendingF(); if (SHEET_URL && ids.length && navigator.sendBeacon) navigator.sendBeacon(SHEET_URL, new Blob([withKeys({ group: AGREED, person: AGREED_BY, ratings: fRows(ids), actions: [] })], { type: 'text/plain' })); });
 addEventListener('beforeunload', e => { if (SHEET_URL && pendingF().length) { e.preventDefault(); e.returnValue = ''; } });
 if (pendingF().length) pushF();
 

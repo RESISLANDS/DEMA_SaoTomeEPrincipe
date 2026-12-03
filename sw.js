@@ -1,5 +1,5 @@
 // Keeps a copy of the page so it still opens without internet. Network first, so updates arrive when online.
-const C = 'dema-stp-v1';
+const C = 'dema-stp-v2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'help.js', 'rules.js', 'data.js', 'config.js',
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   'https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans.ttf', 'https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans-Bold.ttf'];

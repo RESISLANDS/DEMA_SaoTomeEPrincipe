@@ -6,7 +6,8 @@ var STORE = "dema-" + CC;
 // Paste the Google Apps Script web-app address (ending in /exec) between the quotes (see README.md).
 // Leave it empty to run without live collection: groups then download their Excel file instead.
 var SHEET_URL = "";
-// Facilitator tab: simple code so participants do not open it by accident (not a security measure).
+// Facilitator tab code, used only when SHEET_URL is empty. With a sheet, the workshop and facilitator codes are set in the
+// sheet itself (menu DEMA > Set workshop code / Set facilitator code) and checked there.
 var FACILITATOR_CODE = "dema";
 // What is assessed (the DEMA README asks to decide this first): for example "risk data", "impact data" or "risk and impact data".
 // Shown above every indicator. Leave empty to hide.

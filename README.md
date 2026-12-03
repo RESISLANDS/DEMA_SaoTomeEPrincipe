@@ -9,20 +9,21 @@ The answers are collected in this Google Sheet: https://docs.google.com/spreadsh
 2. Delete what is in the editor, paste the whole of `google_apps_script/Code.gs`, and click **Save**.
 3. Click **Deploy > New deployment**. Type: **Web app**. Execute as: **Me**. Who has access: **Anyone**. Click **Deploy** and allow the access Google asks for.
 4. Copy the **Web app URL** (it ends in `/exec`) into `config.js`, between the quotes of `SHEET_URL`.
-5. Open the page, join as a test person, rate one indicator, and check that the tabs **Raw responses**, **Answer log**, **Group results**, **Overall** and **Agreed (Consulted)** appear in the sheet. Then delete your test rows and choose **DEMA > Recalculate results** in the sheet.
+5. Reload the sheet. In the new **DEMA** menu choose **Set workshop code (participants)** and **Set facilitator code**. Use two different codes of at least 4 characters. Without them anyone who finds the page can send answers. The codes are kept in the sheet only, never on GitHub; **DEMA > Show codes** shows them again.
+6. Open the page, join as a test person with the workshop code, rate one indicator, and check that the tabs **Raw responses**, **Answer log**, **Group results**, **Overall** and **Agreed (Consulted)** appear in the sheet. Then delete your test rows and choose **DEMA > Recalculate results** in the sheet.
 
 If you change `Code.gs` later: **Deploy > Manage deployments**, the pencil, Version **New version**, **Deploy**. The address stays the same. A *new* deployment gets a new address.
 
 ## Settings (`config.js`)
 - `SHEET_URL`: the `/exec` address from step 4. Empty = no live collection; groups download an Excel file instead.
 - `GROUPS`: the group names people choose from.
-- `FACILITATOR_CODE`: code for the Facilitator tab (`dema` by default). Not a security measure.
+- `FACILITATOR_CODE`: code for the Facilitator tab when there is no sheet (`dema` by default). With a sheet, the codes set in the sheet's DEMA menu are used instead.
 - `ASSESSMENT_SCOPE`: optional line shown above every indicator, for example "risk and impact data".
 
 ## The flow
-1. **Rate indicators.** Each person joins their group and rates every indicator: the **Initial rating**. For each indicator the page shows the indicator, a foldable **Description** (the DEMA definition), the five phases and a slider.
+1. **Rate indicators.** Each person joins their group with the workshop code and rates every indicator: the **Initial rating**. For each indicator the page shows the indicator, a foldable **Description** (the DEMA definition), the five phases and a slider.
 2. **See profile.** Charts of your own ratings and your group's result.
-3. **Plenary.** The facilitator opens the **Facilitator** tab (link on the start page, code above): every group's result, the overall result and the spread. After discussion the facilitator enters the **Agreed** phase and a justification per indicator. This is the DEMA **Consulted rating**.
+3. **Plenary.** The facilitator opens the **Facilitator** tab (link on the start page, facilitator code): every group's result, the overall result and the spread. After discussion the facilitator enters the **Agreed** phase and a justification per indicator. This is the DEMA **Consulted rating**.
 4. **Plan actions.** Suggested actions come from the workbook's Action Matrix and follow the agreed (Consulted) phase, the same for every group.
 
 Results: group result = most frequent phase among its members (tie: lowest). Overall = most frequent group result (tie: lowest). Individual answers are always kept. **Download all (Excel)** in the Facilitator tab gives the tabs Agreed (Consulted), Overall, Group results, Raw responses and Actions.
